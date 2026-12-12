@@ -20,6 +20,7 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
 
   const [progressError, setProgressError] = useState(false);
   const [progressPercent, setProgressPercent] = useState(null);
+  const [savingProgress, setSavingProgress] = useState(false);
   const saved = useRef(new Map());
   const pending = useRef(Promise.resolve());
   const lastSample = useRef(null);
@@ -32,16 +33,22 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
     if (previous?.seconds === seconds && previous.percent === percent) return;
     const record = { seconds, percent };
     saved.current.set(id, record);
+    if (request.current === version) setSavingProgress(true);
     pending.current = pending.current.then(async () => {
       try {
-        await savePosition(studentId, id, seconds, percent);
-        if (request.current === version) {
-          if (percent !== undefined) setProgressPercent(percent);
+        const confirmed = await savePosition(studentId, id, seconds, percent);
+        if (request.current === version && saved.current.get(id) === record) {
+          setProgressPercent(confirmed.progress_percent);
+          setSavingProgress(false);
           setProgressError(false);
         }
       } catch {
-        if (saved.current.get(id) === record) saved.current.delete(id);
-        if (request.current === version) setProgressError(true);
+        if (saved.current.get(id) !== record) return;
+        saved.current.delete(id);
+        if (request.current === version) {
+          setSavingProgress(false);
+          setProgressError(true);
+        }
       }
     });
   }, [studentId]);
@@ -59,17 +66,18 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
     const version = ++request.current;
     setVideoId(id);
     setProgressPercent(null);
+    setSavingProgress(false);
     setUrl('');
     setPlayError('');
     setLoading(true);
     try {
       const { url } = await getPlayback(course.id, id);
       let start = position;
-      if (studentId && start === undefined) {
+      if (studentId) {
         try {
           await pending.current;
           const progress = await readProgress(studentId, id);
-          start = progress?.watched_seconds ?? 0;
+          start ??= progress?.watched_seconds ?? 0;
           if (version === request.current) {
             if (progress?.progress_percent != null) setProgressPercent(progress.progress_percent);
             setProgressError(false);
@@ -114,7 +122,9 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
       )}
       {loading && <p role="status">正在載入影片…</p>}
       {studentId && progressError && <p role="status">目前無法同步觀看進度，仍可繼續播放。</p>}
-      {studentId && progressPercent !== null && <p>觀看進度 {progressPercent}%</p>}
+      {studentId && (savingProgress || progressPercent !== null) && (
+        <p role="status">{savingProgress ? '正在儲存觀看進度…' : `觀看進度 ${progressPercent}%`}</p>
+      )}
       {playError && <p role="alert">{playError}</p>}
       {youtube && <>
         <YouTubePlayer
@@ -151,6 +161,12 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
           onPause={event => {
             if (lastSample.current?.id === videoId) {
               persist(videoId, event.currentTarget.currentTime, event.currentTarget.duration, playbackVersion);
+            }
+          }}
+          onSeeked={event => {
+            const video = event.currentTarget;
+            if (video.paused && lastSample.current?.id === videoId) {
+              persist(videoId, video.currentTime, video.duration, playbackVersion);
             }
           }}
           onEnded={event => persist(videoId, event.currentTarget.currentTime, event.currentTarget.duration, playbackVersion)}
