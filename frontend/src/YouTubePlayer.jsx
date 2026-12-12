@@ -42,7 +42,7 @@ export default function YouTubePlayer({ id, title, startAt, onPosition, onUnavai
   useEffect(() => {
     const host = container.current;
     const frame = document.createElement('iframe');
-    const params = new URLSearchParams({ start: String(startAt) });
+    const params = new URLSearchParams({ start: String(startAt), playsinline: '1' });
     if (tracksProgress) {
       params.set('enablejsapi', '1');
       params.set('origin', window.location.origin);
@@ -58,7 +58,7 @@ export default function YouTubePlayer({ id, title, startAt, onPosition, onUnavai
     let player;
     let started = false;
     const sample = () => {
-      if (started) callbacks.current.onPosition?.(player?.getCurrentTime?.());
+      if (started) callbacks.current.onPosition?.(player?.getCurrentTime?.(), player?.getDuration?.());
     };
     const timer = tracksProgress ? window.setInterval(sample, 10000) : null;
     if (tracksProgress) {
