@@ -145,7 +145,7 @@ function StudyFlow() {
 
         <section className="login-art brand-landing" aria-label="StudyFlow 平台介紹">
           <div className="landing-inner">
-            <span className="eyebrow">STUDYFLOW AI / 3.0</span>
+            <span className="eyebrow">STUDYFLOW AI / 3.1</span>
             <h1>從觀看影片，<br/>到<span>真正理解。</span></h1>
             <p>整合課程影音、知識檢索與智慧複習，打造自己的學習節奏。</p>
             <div className="landing-features">
@@ -468,7 +468,7 @@ function Workspace({ user, profile, role, logout }) {
 
           <div className="top-right">
             <span className="status-dot" />
-            STUDYFLOW AI 3.0
+            STUDYFLOW AI 3.1
             <div className="avatar">{name[0]}</div>
           </div>
         </header>
