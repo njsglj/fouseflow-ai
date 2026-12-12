@@ -13,12 +13,14 @@ export function playbackPercent(seconds, duration) {
 }
 
 export async function savePosition(studentId, videoId, seconds, percent) {
-  const { error } = await supabase.from('learning_progress').upsert({
+  const { data, error } = await supabase.from('learning_progress').upsert({
     student_id: studentId,
     video_id: videoId,
     watched_seconds: seconds,
     ...(percent === undefined ? {} : { progress_percent: percent }),
     updated_at: new Date().toISOString()
-  }, { onConflict: 'student_id,video_id' });
+  }, { onConflict: 'student_id,video_id' })
+    .select('watched_seconds,progress_percent').single();
   if (error) throw error;
+  return data;
 }
