@@ -12,12 +12,25 @@ import {
   PlusCircle,
   Clock3,
   ArrowRight,
+  Bell,
+  MessageSquare,
+  Smartphone,
   Send
 } from 'lucide-react';
 
 import { AuthProvider, useAuth } from './AuthContext';
 import Login from './Login';
 import CourseVideos from './CourseVideos';
+import TranscriptEditor from './TranscriptEditor';
+import VideoKnowledge from './VideoKnowledge';
+import StudyMaterials from './StudyMaterials';
+import ShortClips from './ShortClips';
+import LineBinding from './LineBinding';
+import { NotificationCenter, SupportCenter, AdminControls, useUnreadNotices } from './AdminSupport';
+import CourseManagement from './CourseManagement';
+import RoleDashboard from './RoleDashboard';
+import { supabase } from './supabase';
+import { enrolledCourseIds } from './roster.js';
 import Register from './Register';
 import ForgotPassword from './ForgotPassword';
 import ResetPassword from './ResetPassword';
@@ -25,10 +38,8 @@ import ResetPassword from './ResetPassword';
 import {
   getCourses,
   getCourse,
-  createCourse,
   askQuestion,
-  getQuestionHistory,
-  getAdminOverview
+  getQuestionHistory
 } from './api';
 
 // 正式登入系統入口
@@ -78,7 +89,7 @@ function StudyFlow() {
 
   if (isRecovery && user) {
     return (
-      <ResetPassword onSuccess={finishRecovery} />
+      <main className="login recovery-layout"><div className="login-card"><ResetPassword onSuccess={finishRecovery} /></div></main>
     );
   }
 
@@ -132,16 +143,19 @@ function StudyFlow() {
           </div>
         </div>
 
-        <div className="login-art">
-          <div className="orb orb1" />
-          <div className="orb orb2" />
-
-          <div className="floating">
-            <BookOpen size={22} />
-            <span>課程知識庫</span>
-            <strong>搜尋 · 理解 · 回看</strong>
+        <section className="login-art brand-landing" aria-label="StudyFlow 平台介紹">
+          <div className="landing-inner">
+            <span className="eyebrow">STUDYFLOW AI / 3.1</span>
+            <h1>從觀看影片，<br/>到<span>真正理解。</span></h1>
+            <p>整合課程影音、知識檢索與智慧複習，打造自己的學習節奏。</p>
+            <div className="landing-features">
+              <article><BrainCircuit size={24}/><div><b>課程智慧助教</b><small>根據教材搜尋並引用來源</small></div></article>
+              <article><PlayCircle size={24}/><div><b>影片時間戳記</b><small>從課程重點回看對應片段</small></div></article>
+              <article><BookOpen size={24}/><div><b>智慧複習中心</b><small>教材摘錄與自動複習測驗</small></div></article>
+            </div>
+            <small className="landing-foot">STUDYFLOW AI · 個人化課程學習平台</small>
           </div>
-        </div>
+        </section>
       </main>
     );
   }
@@ -174,7 +188,7 @@ function StudyFlow() {
 
   return (
     <Workspace
-      key={user.id}
+      key={user.id + ':' + role}
       user={user}
       profile={profile}
       role={role}
@@ -221,18 +235,22 @@ function QuestionHistory({ courseId, latestAnswer, onSelect }) {
 
 // 正式學習平台
 function Workspace({ user, profile, role, logout }) {
+  const {count:unreadNotices,refresh:refreshNotices}=useUnreadNotices(user.id);
   const [courses, setCourses] = useState([]);
+  const [enrolled, setEnrolled] = useState(new Set());
+  const loadSequence = useRef(0);
+  const courseSequence = useRef(0);
+  const qaSequence = useRef(0);
   const [selected, setSelected] = useState(null);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState(null);
   const playerRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState('home');
-  const [newTitle, setNewTitle] = useState('');
-  const [overview, setOverview] = useState(null);
+  const visibleCourses = role === 'student' && tab === 'home'
+    ? courses.filter(c => c.status === 'published' && enrolled.has(c.id)) : courses;
   const [apiError, setApiError] = useState('');
   const [courseLoading, setCourseLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
 
   const name =
     profile.full_name ||
@@ -247,108 +265,90 @@ function Workspace({ user, profile, role, logout }) {
   }[role];
 
   async function load() {
+    const sequence = ++loadSequence.current;
     setCourseLoading(true);
     setApiError('');
-
     try {
       const data = await getCourses();
-
-      if (!Array.isArray(data)) {
-        throw new Error('課程資料格式錯誤');
-      }
-
+      if (!Array.isArray(data)) throw new Error('課程資料格式錯誤');
+      const ids = role === 'student' ? await enrolledCourseIds(supabase, user.id) : new Set();
+      if (sequence !== loadSequence.current) return;
       setCourses(data);
+      setEnrolled(ids);
     } catch (error) {
+      if (sequence !== loadSequence.current) return;
+      setEnrolled(new Set());
       setApiError(error.message);
     } finally {
-      setCourseLoading(false);
+      if (sequence === loadSequence.current) setCourseLoading(false);
     }
   }
 
   useEffect(() => {
     load();
-  }, [user.id]);
+    return () => { loadSequence.current++; };
+  }, [user.id, role]);
 
   async function openCourse(id) {
+    const sequence = ++courseSequence.current;
+    ++qaSequence.current;
+    setLoading(false);
     setApiError('');
 
     try {
       const data = await getCourse(id);
+      if (sequence !== courseSequence.current) return;
       setSelected(data);
       setQuestion('');
       setAnswer(null);
     } catch (error) {
-      setApiError(error.message);
+      if (sequence === courseSequence.current) setApiError(error.message);
     }
   }
 
-  async function ask() {
+  async function ask(followUp = false) {
     if (!question.trim() || !selected || loading) return;
+    const previousId = followUp && answer?.courseId === selected.id && answer.historySaved !== false && answer.question ? answer.id : undefined;
+    if (followUp && !previousId) return;
 
+    const sequence = ++qaSequence.current;
     setLoading(true);
     setAnswer(null);
 
     try {
       const data = await askQuestion(
         selected.id,
-        question.trim()
+        question.trim(), previousId
       );
 
-      setAnswer({ ...data, courseId: selected.id });
+      if (sequence === qaSequence.current) setAnswer({ ...data, question: question.trim(), courseId: selected.id });
     } catch (error) {
-      setAnswer({
+      if (sequence === qaSequence.current) setAnswer({
         courseId: selected.id,
         answer: error.message,
         citations: []
       });
     } finally {
-      setLoading(false);
-    }
-  }
-
-  async function addCourse() {
-    if (
-      !newTitle.trim() ||
-      role !== 'teacher' ||
-      creating
-    ) return;
-
-    setCreating(true);
-    setApiError('');
-
-    try {
-      await createCourse({
-        title: newTitle.trim(),
-        description: '由教師建立的課程'
-      });
-
-      setNewTitle('');
-      await load();
-    } catch (error) {
-      setApiError(error.message);
-    } finally {
-      setCreating(false);
+      if (sequence === qaSequence.current) setLoading(false);
     }
   }
 
   async function navigate(nextTab) {
     if (nextTab === 'admin' && role !== 'admin') return;
+    if (nextTab === 'line' && role !== 'student') return;
     if (nextTab === 'manage' && role !== 'teacher') return;
 
+    ++courseSequence.current;
+    ++qaSequence.current;
+    setLoading(false);
     setTab(nextTab);
     setSelected(null);
     setAnswer(null);
     setApiError('');
 
-    if (nextTab === 'admin') {
-      setOverview(null);
+    if (role === 'student' && (nextTab === 'home' || nextTab === 'courses')) load();
 
-      try {
-        setOverview(await getAdminOverview());
-      } catch (error) {
-        setApiError(error.message);
-      }
-    }
+
   }
 
   return (
@@ -374,7 +374,7 @@ function Workspace({ user, profile, role, logout }) {
           onClick={() => navigate('home')}
         >
           <LayoutDashboard size={18} />
-          學習總覽
+          {role === 'teacher' ? '教學總覽' : role === 'admin' ? '系統總覽' : '學習總覽'}
         </button>
 
         <button
@@ -384,6 +384,23 @@ function Workspace({ user, profile, role, logout }) {
           <BookOpen size={18} />
           課程探索
         </button>
+
+        <button
+          className={tab === 'shorts' ? 'nav active' : 'nav'}
+          onClick={() => navigate('shorts')}
+        >
+          <PlayCircle size={18} />
+          {role === 'admin' ? '短影片審核' : role === 'teacher' ? '短影片投稿' : '教學短影片'}
+        </button>
+
+        <button className={tab==='notices'?'nav active':'nav'} onClick={()=>navigate('notices')}>
+          <Bell size={18}/> 通知中心 {unreadNotices===null?'':unreadNotices>0?'（'+unreadNotices+'）':''}
+        </button>
+        <button className={tab==='support'?'nav active':'nav'} onClick={()=>navigate('support')}>
+          <MessageSquare size={18}/> {role==='admin'?'問題回報管理':'問題回報'}
+        </button>
+
+        {role==='student'&&<button className={tab==='line'?'nav active':'nav'} onClick={()=>navigate('line')}><Smartphone size={18}/> LINE 智慧助教</button>}
 
         {role === 'teacher' && (
           <button
@@ -437,13 +454,21 @@ function Workspace({ user, profile, role, logout }) {
                 ? '系統管理'
                 : tab === 'manage'
                 ? '課程管理'
+                : tab === 'shorts'
+                ? '教學短影片'
+                : tab === 'notices'
+                ? '通知中心'
+                : tab === 'support'
+                ? '問題回報'
+                : tab === 'line'
+                ? 'LINE 智慧助教'
                 : '您好，' + name}
             </h2>
           </div>
 
           <div className="top-right">
             <span className="status-dot" />
-            STUDYFLOW AI 3.0
+            STUDYFLOW AI 3.1
             <div className="avatar">{name[0]}</div>
           </div>
         </header>
@@ -461,6 +486,9 @@ function Workspace({ user, profile, role, logout }) {
             <button
               className="back"
               onClick={() => {
+                ++courseSequence.current;
+                ++qaSequence.current;
+                setLoading(false);
                 setSelected(null);
                 setAnswer(null);
               }}
@@ -482,6 +510,26 @@ function Workspace({ user, profile, role, logout }) {
                       : current
                   )}
                 />
+
+                {role === 'teacher' && selected.teacherId === user.id && <TranscriptEditor
+                  key={selected.id}
+                  course={selected}
+                  onAdded={segment => setSelected(current => current?.id === selected.id
+                    ? { ...current, transcripts: [...(current.transcripts || []), segment].sort((a,b)=>a.startSec-b.startSec) }
+                    : current)}
+                />}
+
+                {role === 'teacher' && selected.teacherId === user.id && <VideoKnowledge
+                  key={selected.id}
+                  course={selected}
+                  onImported={segments => setSelected(current => current?.id === selected.id
+                    ? { ...current, transcripts: [...new Map([...(current.transcripts || []), ...segments].map(segment => [segment.id, segment])).values()].sort((a,b)=>a.startSec-b.startSec) }
+                    : current)}
+                />}
+
+                {selected.canPlay && <StudyMaterials key={selected.id}
+                  course={selected}
+                  onPlay={(id, seconds) => playerRef.current?.playAt(id, seconds)} />}
 
                 <div className="panel">
                   <h3>課程影片重點</h3>
@@ -514,7 +562,7 @@ function Workspace({ user, profile, role, logout }) {
 
                   <div>
                     <b>AI 課程助教</b>
-                    <small>課程逐字稿檢索</small>
+                    <small>中英文課程檢索 · 來源引用</small>
                   </div>
 
                   <span className="live">● READY</span>
@@ -549,8 +597,13 @@ function Workspace({ user, profile, role, logout }) {
 
                 {answer?.courseId === selected.id && (
                   <div className="answer">
+                    {answer.question && <p><b>本次問題：</b>{answer.question}</p>}
                     <b>助教回答</b>
-                    <p>{answer.answer}</p>
+                    {answer.mode && <p className="muted">{answer.mode === 'generated' ? 'AI 整理 · 請核對課程來源' : '課程逐字稿檢索'}</p>}
+                    {answer.retrieval === 'hybrid' && <p className="muted">已使用向量與文字混合檢索。</p>}
+                    {answer.semanticUnavailable && <p role="status">向量服務暫不可用，已回到文字檢索。</p>}
+                    {answer.generationUnavailable && <p role="status">目前生成服務無法使用，已改用課程原文回答。</p>}
+                    <p style={{ whiteSpace: 'pre-wrap' }}>{answer.answer}</p>
                     {answer.historySaved === false && <p role="status">本次回答未儲存至問答紀錄。</p>}
 
                     {answer.citations?.map(c => (
@@ -581,78 +634,66 @@ function Workspace({ user, profile, role, logout }) {
                   <textarea
                     value={question}
                     onChange={e => setQuestion(e.target.value)}
+                    aria-label="課程問題"
                     placeholder="輸入你想詢問的課程問題..."
+                    maxLength={1000}
                     rows="3"
                   />
 
                   <button
-                    onClick={ask}
-                    disabled={loading}
+                    onClick={() => ask(false)}
+                    disabled={loading || !question.trim()}
                   >
                     {loading ? '搜尋中...' : '送出問題'}
                     <Send size={16} />
                   </button>
+                  <button type="button" className="secondary" onClick={() => ask(true)} disabled={loading || !question.trim() || answer?.courseId !== selected.id || !answer?.id || !answer?.question || answer?.historySaved === false}>延續上題</button>
+                  <button type="button" className="secondary" disabled={loading} onClick={() => { setAnswer(null); setQuestion(''); }}>開始新對話</button>
                 </div>
               </div>}
             </div>
           </section>
 
+        ) : tab === 'line' && role === 'student' ? (
+          <LineBinding key={user.id} userId={user.id} />
+        ) : tab === 'notices' ? (
+          <NotificationCenter unread={unreadNotices} onChanged={refreshNotices} />
+        ) : tab === 'support' ? (
+          <SupportCenter role={role} onChanged={refreshNotices} />
+        ) : tab === 'shorts' ? (
+
+          <ShortClips role={role} userId={user.id} courses={courses} onOpen={openCourse} />
+
         ) : tab === 'manage' && role === 'teacher' ? (
 
-          /* 教師課程管理 */
-          <section className="panel">
-            <h3>建立新課程</h3>
-
-            <div className="inline-form">
-              <input
-                value={newTitle}
-                onChange={e => setNewTitle(e.target.value)}
-                placeholder="輸入課程名稱"
-              />
-
-              <button
-                onClick={addCourse}
-                disabled={creating}
-              >
-                {creating ? '建立中...' : '新增課程'}
-              </button>
-            </div>
-
-            <h3>我的教學課程</h3>
-            {courses.filter(course => course.teacherId === user.id).map(course => (
-              <button key={course.id} className="secondary" onClick={() => openCourse(course.id)}>
-                {course.title}
-              </button>
-            ))}
-          </section>
+          <CourseManagement
+            courses={courses}
+            userId={user.id}
+            loading={courseLoading}
+            onRefresh={load}
+            onOpen={openCourse}
+            onSaved={saved => setCourses(current => current.some(c => c.id === saved.id)
+              ? current.map(c => c.id === saved.id ? saved : c)
+              : [saved, ...current])}
+          />
 
         ) : tab === 'admin' && role === 'admin' ? (
 
-          /* 管理員系統總覽 */
-          <section className="stats-grid">
-            <div className="stat">
-              <Users />
-              <small>使用者數量</small>
-              <strong>{overview?.users ?? '—'}</strong>
-            </div>
-
-            <div className="stat">
-              <BookOpen />
-              <small>課程數量</small>
-              <strong>{overview?.courses ?? '—'}</strong>
-            </div>
-
-            <div className="stat">
-              <BrainCircuit />
-              <small>我的問答紀錄</small>
-              <strong>{overview?.questions ?? '—'}</strong>
-            </div>
-          </section>
+          <>
+            <RoleDashboard key={user.id + ':admin'} role={role} userId={user.id} onOpen={openCourse} />
+            <AdminControls userId={user.id} onChanged={refreshNotices} />
+          </>
 
         ) : (
 
           /* 學習首頁 */
           <>
+            {tab === 'home' && <RoleDashboard role={role} userId={user.id} onOpen={openCourse} onManage={() => navigate('manage')} />}
+            {role === 'student' && <section className="panel student-enrollment-id">
+              <h3>我的修課識別碼</h3>
+              <p className="muted">請將此識別碼提供給授課教師以加入課程。這是帳號 ID，不是密碼。</p>
+              <input aria-label="我的修課識別碼" readOnly value={user.id} onFocus={e => e.target.select()} />
+            </section>}
             <section className="hero">
               <div>
                 <span className="pill">
@@ -691,7 +732,7 @@ function Workspace({ user, profile, role, logout }) {
                 <span className="eyebrow">
                   CONTINUE LEARNING
                 </span>
-                <h3>我的課程</h3>
+                <h3>{tab === 'courses' ? '探索課程' : '我的課程'}</h3>
               </div>
 
               <button
@@ -704,16 +745,18 @@ function Workspace({ user, profile, role, logout }) {
 
             {courseLoading && <p>正在載入課程...</p>}
 
-            {!courseLoading && !courses.length && (
+            {!courseLoading && !visibleCourses.length && (
               <p>目前沒有可顯示的課程。</p>
             )}
 
             <section className="course-cards">
-              {courses.map((c, i) => (
+              {visibleCourses.map((c, i) => (
                 <article
                   className="course-card"
                   key={c.id}
                   onClick={() => openCourse(c.id)}
+                  onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCourse(c.id)}}}
+                  role="button" tabIndex={0} aria-label={'進入課程：'+c.title}
                 >
                   <div className={'course-cover cover' + (i % 2)}>
                     <span>COURSE {i + 1}</span>
@@ -721,7 +764,7 @@ function Workspace({ user, profile, role, logout }) {
                   </div>
 
                   <div className="course-info">
-                    <span className="tag">課程學習</span>
+                    <span className="tag">{role === 'student' ? (enrolled.has(c.id) ? '已修課' : '尚未修課') : '課程學習'}</span>
 
                     <h3>{c.title}</h3>
                     <p>{c.description}</p>
