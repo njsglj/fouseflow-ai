@@ -57,6 +57,7 @@ export default function YouTubePlayer({ id, title, startAt, onPosition, onUnavai
     let active = true;
     let player;
     let started = false;
+    let pauseSampleTimer;
     const sample = () => {
       if (started) callbacks.current.onPosition?.(player?.getCurrentTime?.(), player?.getDuration?.());
     };
@@ -68,8 +69,16 @@ export default function YouTubePlayer({ id, title, startAt, onPosition, onUnavai
           events: {
             onStateChange(event) {
               if (!active) return;
+              window.clearTimeout(pauseSampleTimer);
               if (event.data === YT.PlayerState.PLAYING) started = true;
-              if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) sample();
+              if (event.data === YT.PlayerState.ENDED) sample();
+              if (event.data === YT.PlayerState.PAUSED) {
+                sample();
+                // The iframe can report the previous position while a seek is settling.
+                pauseSampleTimer = window.setTimeout(() => {
+                  if (active && player?.getPlayerState?.() === YT.PlayerState.PAUSED) sample();
+                }, 750);
+              }
             },
             onError() {
               if (active) callbacks.current.onUnavailable?.();
@@ -83,6 +92,7 @@ export default function YouTubePlayer({ id, title, startAt, onPosition, onUnavai
     return () => {
       active = false;
       if (timer !== null) window.clearInterval(timer);
+      window.clearTimeout(pauseSampleTimer);
       sample();
       player?.destroy();
       frame.remove();
