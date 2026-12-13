@@ -9,9 +9,9 @@ security definer
 set search_path = ''
 as $$
 declare
-  student_id uuid := auth.uid();
+  current_student_id uuid := auth.uid();
 begin
-  if student_id is null or public.get_user_role() is distinct from 'student' then
+  if current_student_id is null or public.get_user_role() is distinct from 'student' then
     raise exception 'Student account required' using errcode = '42501';
   end if;
 
@@ -26,7 +26,7 @@ begin
   end if;
 
   insert into public.enrollments (course_id, student_id)
-    values (p_course_id, student_id)
+    values (p_course_id, current_student_id)
     on conflict (course_id, student_id) do nothing;
 end;
 $$;
