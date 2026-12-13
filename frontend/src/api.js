@@ -123,3 +123,8 @@ export function getQuestionHistory(courseId) {
   if (staging) return staging.then(api => api.getQuestionHistory(courseId));
   return apiRequest(`/courses/${encodeURIComponent(courseId)}/qa-history`, { cache: 'no-store' });
 }
+
+export function getLineAvailability() {
+  if (staging) return Promise.resolve({ enabled: false });
+  return apiRequest('/line/availability');
+}

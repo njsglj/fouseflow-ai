@@ -1,15 +1,23 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {supabase} from './supabase';
+import {getLineAvailability} from './api';
 import {adminRpc} from './adminSupport.js';
 const rpc=(name,params)=>adminRpc(supabase,name,params);
 export default function LineBinding({userId}){
  const [linked,setLinked]=useState(null),[code,setCode]=useState(''),[busy,setBusy]=useState(false);
  const [error,setError]=useState(''),[message,setMessage]=useState(''),[revision,setRevision]=useState(0);
  const pending=useRef(false);
+ const [available,setAvailable]=useState(null);
  useEffect(()=>{
-  let active=true;setLinked(null);setError('');
-  rpc('studyflow_line_status').then(v=>{if(typeof v!=='boolean')throw Error('無法確認綁定狀態。');if(active)setLinked(v)})
-   .catch(e=>{if(active)setError(e.message)});
+  let active=true;setLinked(null);setAvailable(null);setError('');
+  getLineAvailability().then(status=>{
+   if(typeof status?.enabled!=='boolean')throw Error('無法確認 LINE 服務狀態。');
+   if(active)setAvailable(status.enabled);
+  }).catch(e=>{if(active)setError(e.message)});
+  rpc('studyflow_line_status').then(linked=>{
+   if(typeof linked!=='boolean')throw Error('無法確認綁定狀態。');
+   if(active)setLinked(linked);
+  }).catch(e=>{if(active)setError(e.message)});
   return()=>{active=false};
  },[userId,revision]);
  async function action(fn){
@@ -40,17 +48,19 @@ export default function LineBinding({userId}){
  }
  return <section className="panel support-panel">
   <h3>LINE AI 智慧助教</h3>
-  <p>綁定後，可在 LINE 私人聊天室查詢已修課教材。請勿將驗證碼轉傳給他人。</p>
-  <p>綁定狀態：{linked===null?'尚未確認':linked?'已綁定':'未綁定'}</p>
+  {available===null&&!error&&<p role="status">正在確認 LINE 服務狀態…</p>}
+  {available===false&&<p role="status">LINE 智慧助教目前尚未啟用。</p>}
+  {available===true&&<p>綁定後，可在 LINE 私人聊天室查詢已修課教材。請勿將驗證碼轉傳給他人。</p>}
+  {(available===true||linked===true)&&<p>綁定狀態：{linked===null?'尚未確認':linked?'已綁定':'未綁定'}</p>}
   <div className="manage-course-actions"><button type="button" disabled={busy} onClick={()=>setRevision(n=>n+1)}>重新整理狀態</button></div>
-  {linked===false&&<form className="manage-course-form" onSubmit={bind}>
+  {available===true&&linked===false&&<form className="manage-course-form" onSubmit={bind}>
    <p>向已設定完成的 StudyFlow LINE 官方帳號傳送「綁定」，取得五分鐘內有效的驗證碼。官方帳號尚未上線時請勿使用其他帳號的驗證碼。</p>
    <label>一次性驗證碼<input type="password" autoComplete="off" spellCheck={false} maxLength={32} value={code} onChange={e=>setCode(e.target.value)} required/></label>
    <div className="manage-course-actions"><button type="submit" disabled={busy}>確認綁定</button></div>
   </form>}
   {linked===true&&<div className="manage-course-actions"><button type="button" disabled={busy} onClick={unlink}>解除綁定</button></div>}
   {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
-  <div className="support-item"><h4>LINE 指令</h4><p>課程：列出已修讀課程</p><p>問 1 什麼是主鍵？：詢問課程清單第 1 門</p><p>通知：查詢未讀站內通知數</p><p>解除綁定：取消連結</p></div>
-  <p className="muted">目前採教材文字檢索。LINE 不是私人資料的永久儲存工具，解除綁定不會刪除既有聊天訊息。</p>
+  {available===true&&<><div className="support-item"><h4>LINE 指令</h4><p>課程：列出已修讀課程</p><p>問 1 什麼是主鍵？：詢問課程清單第 1 門</p><p>通知：查詢未讀站內通知數</p><p>解除綁定：取消連結</p></div>
+  <p className="muted">目前採教材文字檢索。LINE 不是私人資料的永久儲存工具，解除綁定不會刪除既有聊天訊息。</p></>}
  </section>;
 }
