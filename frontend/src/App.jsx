@@ -238,6 +238,8 @@ function Workspace({ user, profile, role, logout }) {
   const {count:unreadNotices,refresh:refreshNotices}=useUnreadNotices(user.id);
   const [courses, setCourses] = useState([]);
   const [enrolled, setEnrolled] = useState(new Set());
+  const [joiningCourseId, setJoiningCourseId] = useState(null);
+  const joiningCourse = useRef(null);
   const loadSequence = useRef(0);
   const courseSequence = useRef(0);
   const qaSequence = useRef(0);
@@ -303,6 +305,34 @@ function Workspace({ user, profile, role, logout }) {
       setAnswer(null);
     } catch (error) {
       if (sequence === courseSequence.current) setApiError(error.message);
+    }
+  }
+
+  async function joinCourse(course) {
+    if (role !== 'student' || !course.selfEnrollment || joiningCourse.current) return;
+    const id = course.id;
+    const sequence = courseSequence.current;
+    joiningCourse.current = id;
+    setJoiningCourseId(id);
+    setApiError('');
+
+    try {
+      const { error } = await supabase.rpc('studyflow_self_enroll_course', { p_course_id: id });
+      if (error) {
+        throw new Error(error.code === '42501'
+          ? '此課程目前無法自行選修。'
+          : '暫時無法完成選課，請稍後再試。');
+      }
+      // Invalidate any list read started before the enrollment committed.
+      void load();
+      setEnrolled(current => new Set([...current, id]));
+      void refreshNotices();
+      if (sequence === courseSequence.current) await openCourse(id);
+    } catch (error) {
+      if (sequence === courseSequence.current) setApiError(error.message || '暫時無法完成選課，請稍後再試。');
+    } finally {
+      joiningCourse.current = null;
+      setJoiningCourseId(null);
     }
   }
 
@@ -498,6 +528,17 @@ function Workspace({ user, profile, role, logout }) {
 
             <div className="course-grid">
               <div>
+                {role === 'student' && selected.selfEnrollment && !selected.canPlay && (
+                  <section className="panel">
+                    <h3>自行選修</h3>
+                    <p>加入課程後即可觀看影片、閱讀教材並使用智慧複習。</p>
+                    <button type="button" className="secondary" disabled={joiningCourseId !== null}
+                      onClick={() => joinCourse(selected)}>
+                      {joiningCourseId === selected.id ? '選課中…' : '立即選修'}
+                    </button>
+                  </section>
+                )}
+
                 <CourseVideos
                   key={selected.id}
                   course={selected}
@@ -773,7 +814,7 @@ function Workspace({ user, profile, role, logout }) {
                   </div>
 
                   <div className="course-info">
-                    <span className="tag">{c.externalUrl ? 'FocusFlow' : role === 'student' ? (enrolled.has(c.id) ? '已修課' : '尚未修課') : '課程學習'}</span>
+                    <span className="tag">{c.externalUrl ? 'FocusFlow' : role === 'student' ? (enrolled.has(c.id) ? '已修課' : c.selfEnrollment ? '可自行選修' : '尚未修課') : '課程學習'}</span>
 
                     <h3>{c.title}</h3>
                     <p>{c.description}</p>
