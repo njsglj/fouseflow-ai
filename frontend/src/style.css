@@ -169,3 +169,5 @@ a{color:var(--sf-accent)}
  .inline-form select{flex-basis:100%}.askbox button{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.course-card[href] { color: inherit; text-decoration: none; }
