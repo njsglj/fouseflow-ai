@@ -51,6 +51,8 @@ export async function apiRequest(path, options = {}) {
   const data = await response.json().catch(() => null);
 
   if (response.status === 401) {
+    // Recheck the browser's active session so Supabase can clear a revoked login.
+    await supabase.auth.getUser().catch(() => {});
     throw new Error('登入已失效，請重新登入');
   }
 
