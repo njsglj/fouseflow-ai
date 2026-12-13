@@ -62,6 +62,10 @@ const allRoles = requireRole(
 // 2. 系統健康檢查
 // ==============================
 
+app.get('/api/line/availability', requireAuth, requireRole('student'), (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ enabled: Boolean(lineWebhook) });
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
