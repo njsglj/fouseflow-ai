@@ -6,7 +6,7 @@ create function public.studyflow_guard_self_enrollment_setting()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if current_user in ('anon', 'authenticated') then
     if tg_op = 'INSERT' then
@@ -19,7 +19,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger studyflow_guard_self_enrollment_setting
   before insert or update of self_enrollment_enabled on public.courses
