@@ -3,7 +3,7 @@ import { answerFromTranscripts } from '../../backend/src/courseAnswer.js';
 import { supabase } from './supabase';
 import { getCurrentProfile } from './profile';
 
-const courseColumns = 'id,title,description,teacher_id,is_published,external_url';
+const courseColumns = 'id,title,description,teacher_id,is_published,external_url,self_enrollment_enabled';
 
 async function read(query) {
   const { data, error } = await query;
@@ -14,7 +14,8 @@ async function read(query) {
 function courseSummary(course) {
   const { id, title, description, teacher_id, is_published, external_url } = course;
   return { id, title, description, teacherId: teacher_id, status: is_published ? 'published' : 'draft',
-    ...(external_url && { externalUrl: external_url }) };
+    ...(external_url && { externalUrl: external_url }),
+    ...(course.self_enrollment_enabled && is_published && !external_url && { selfEnrollment: true }) };
 }
 
 async function courseAccess(id) {

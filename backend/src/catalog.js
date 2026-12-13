@@ -1,4 +1,4 @@
-const courseFields = 'id,title,description,teacher_id,is_published,external_url';
+const courseFields = 'id,title,description,teacher_id,is_published,external_url,self_enrollment_enabled';
 const videoFields = 'id,storage_path,video_url';
 const bucket = 'course-videos';
 
@@ -12,6 +12,7 @@ export function courseResponse(course) {
     title: course.title,
     description: course.description,
     ...(course.external_url && { externalUrl: course.external_url }),
+    ...(course.self_enrollment_enabled && course.is_published && !course.external_url && { selfEnrollment: true }),
     teacherId: course.teacher_id,
     status: course.is_published ? 'published' : 'draft'
   };
