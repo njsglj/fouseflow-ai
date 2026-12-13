@@ -248,7 +248,7 @@ function Workspace({ user, profile, role, logout }) {
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState('home');
   const visibleCourses = role === 'student' && tab === 'home'
-    ? courses.filter(c => c.status === 'published' && enrolled.has(c.id)) : courses;
+    ? courses.filter(c => c.status === 'published' && (c.externalUrl || enrolled.has(c.id))) : courses;
   const [apiError, setApiError] = useState('');
   const [courseLoading, setCourseLoading] = useState(true);
 
@@ -732,7 +732,7 @@ function Workspace({ user, profile, role, logout }) {
                 <span className="eyebrow">
                   CONTINUE LEARNING
                 </span>
-                <h3>{tab === 'courses' ? '探索課程' : '我的課程'}</h3>
+                <h3>{tab === 'courses' ? '探索課程' : visibleCourses.some(course => course.externalUrl) ? '課程入口' : '我的課程'}</h3>
               </div>
 
               <button
@@ -750,21 +750,30 @@ function Workspace({ user, profile, role, logout }) {
             )}
 
             <section className="course-cards">
-              {visibleCourses.map((c, i) => (
-                <article
-                  className="course-card"
-                  key={c.id}
-                  onClick={() => openCourse(c.id)}
-                  onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCourse(c.id)}}}
-                  role="button" tabIndex={0} aria-label={'進入課程：'+c.title}
-                >
+              {visibleCourses.map((c, i) => {
+                const Card = c.externalUrl ? 'a' : 'article';
+                const action = c.externalUrl
+                  ? { href: c.externalUrl, target: '_blank', rel: 'noopener noreferrer', 'aria-label': '在 FocusFlow 開啟課程：' + c.title }
+                  : {
+                      role: 'button',
+                      tabIndex: 0,
+                      'aria-label': '進入課程：' + c.title,
+                      onClick: () => openCourse(c.id),
+                      onKeyDown: event => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          openCourse(c.id);
+                        }
+                      }
+                    };
+                return <Card className="course-card" key={c.id} {...action}>
                   <div className={'course-cover cover' + (i % 2)}>
                     <span>COURSE {i + 1}</span>
                     <BookOpen size={36} />
                   </div>
 
                   <div className="course-info">
-                    <span className="tag">{role === 'student' ? (enrolled.has(c.id) ? '已修課' : '尚未修課') : '課程學習'}</span>
+                    <span className="tag">{c.externalUrl ? 'FocusFlow' : role === 'student' ? (enrolled.has(c.id) ? '已修課' : '尚未修課') : '課程學習'}</span>
 
                     <h3>{c.title}</h3>
                     <p>{c.description}</p>
@@ -772,14 +781,14 @@ function Workspace({ user, profile, role, logout }) {
                     <div className="course-foot">
                       <span>
                         <PlayCircle size={14} />
-                        學習片段
+                        {c.externalUrl ? '外部課程' : '學習片段'}
                       </span>
 
-                      <b>進入課程 →</b>
+                      <b>{c.externalUrl ? '前往 FocusFlow →' : '進入課程 →'}</b>
                     </div>
                   </div>
-                </article>
-              ))}
+                </Card>;
+              })}
             </section>
           </>
         )}
