@@ -14,6 +14,7 @@ const video = { id: videoId, title: 'SELECT', storage_path: videoPath };
 const requests = [];
 const fetchReal = globalThis.fetch;
 
+process.env.STUDYFLOW_LINE_ENABLED = 'false';
 process.env.SUPABASE_URL = 'https://supabase.example.test';
 process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test';
 globalThis.fetch = async (input, options) => {
@@ -236,4 +237,13 @@ test('follow-up with unknown history or malformed ID is refused', async () => {
     const response=await send('/qa','student',{method:'POST',body:JSON.stringify({courseId,question:'再說明',previousQuestionId:id})});
     assert.equal(response.status,status);
   }
+});
+
+test('reports LINE unavailable to students when the webhook is disabled', async () => {
+  const response = await send('/line/availability', 'student');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await response.json(), { enabled: false });
+  assert.equal((await send('/line/availability', 'teacher')).status, 403);
+  assert.equal((await send('/line/availability')).status, 401);
 });
