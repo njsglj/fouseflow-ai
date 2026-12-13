@@ -2,6 +2,31 @@ begin;
 alter table public.courses
   add column self_enrollment_enabled boolean not null default false;
 
+create function public.studyflow_guard_self_enrollment_setting()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if current_user in ('anon', 'authenticated') then
+    if tg_op = 'INSERT' then
+      if new.self_enrollment_enabled then
+        raise exception 'Course self-enrollment is a protected setting' using errcode = '42501';
+      end if;
+    elsif new.self_enrollment_enabled is distinct from old.self_enrollment_enabled then
+      raise exception 'Course self-enrollment is a protected setting' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+create trigger studyflow_guard_self_enrollment_setting
+  before insert or update of self_enrollment_enabled on public.courses
+  for each row execute function public.studyflow_guard_self_enrollment_setting();
+
+revoke all on function public.studyflow_guard_self_enrollment_setting() from public, anon, authenticated;
+
 create function public.studyflow_self_enroll_course(p_course_id uuid)
 returns void
 language plpgsql
