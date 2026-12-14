@@ -1,7 +1,7 @@
 export function createLineAssistant({db,hash,newCode,answerFromTranscripts,siteUrl,allowedCourses=[]}) {
   const approved=new Set(allowedCourses);
   const rpc=async(name,params)=>{const {data,error}=await db.rpc(name,params);if(error)throw Error('LINE database operation failed');return data};
-  const help='StudyFlow AI 智慧助教\n綁定：取得一次性驗證碼\n課程：查看已修讀課程\n問 1 問題：詢問清單第 1 門課程\n通知：查看未讀通知數量\n解除綁定：移除帳號連結\n網站：'+siteUrl;
+  const help='FouseFlow AI 智慧助教\n綁定：取得一次性驗證碼\n課程：查看已修讀課程\n問 1 問題：詢問清單第 1 門課程\n通知：查看未讀通知數量\n解除綁定：移除帳號連結\n網站：'+siteUrl;
   const limit=text=>{let out='';for(const c of String(text)){if(out.length+c.length>4400)return out+'…';out+=c}return out};
   return async function handle(event){
     if(event?.source?.type!=='user'||!/^U[0-9a-fA-F]{32}$/.test(event.source.userId||''))return null;
@@ -12,11 +12,11 @@ export function createLineAssistant({db,hash,newCode,answerFromTranscripts,siteU
     if(text==='綁定'){
       const code=newCode();
       const ok=await rpc('studyflow_line_issue',{p_line_id:id,p_hash:hash(code)});
-      return ok===true?'請登入你自己的 StudyFlow 學生帳號，在 LINE 綁定頁輸入以下驗證碼（5 分鐘有效）：\n'+code+'\n請勿轉傳或使用別人提供的驗證碼。\n'+siteUrl:'此 LINE 已綁定或已有有效驗證碼。請等待五分鐘或先解除綁定。';
+      return ok===true?'請登入你自己的 FouseFlow AI 學生帳號，在 LINE 綁定頁輸入以下驗證碼（5 分鐘有效）：\n'+code+'\n請勿轉傳或使用別人提供的驗證碼。\n'+siteUrl:'此 LINE 已綁定或已有有效驗證碼。請等待五分鐘或先解除綁定。';
     }
     if(text==='解除綁定'){await rpc('studyflow_line_forget',{p_line_id:id});return '已解除此 LINE 的帳號連結。'}
     if(['說明','help','網站'].includes(text.toLowerCase()))return help;
-    if(await rpc('studyflow_line_is_linked',{p_line_id:id})!==true)return '請先傳送「綁定」，並在自己的 StudyFlow 學生帳號完成驗證。';
+    if(await rpc('studyflow_line_is_linked',{p_line_id:id})!==true)return '請先傳送「綁定」，並在自己的 FouseFlow AI 學生帳號完成驗證。';
     if(text==='通知'){
       const n=await rpc('studyflow_line_notice_summary',{p_line_id:id});
       return Number.isSafeInteger(n)&&n>=0?'你有 '+n+' 則未讀站內通知。\n登入網站查看：'+siteUrl:'目前無法取得通知數量。';
