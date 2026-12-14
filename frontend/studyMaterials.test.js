@@ -30,3 +30,17 @@ test('filters by selected video',()=>assert.equal(buildStudyMaterials([...sample
 test('deduplicates source segments',()=>assert.equal(buildStudyMaterials([...sample,...sample]).totalSegments,4));
 test('handles missing material',()=>assert.deepEqual(buildStudyMaterials([], ''),{summary:[],questions:[],totalSegments:0,summaryLimited:false}));
 test('respects bounded question count',()=>assert.equal(buildStudyMaterials(sample,'v',2).questions.length,2));
+
+test('single-video questions keep their own source and borrow distractors from the course', () => {
+  const selected = { ...sample[0], id: 'selected', videoId: 'chapter', startSec: 156 };
+  const result = buildStudyMaterials([selected, ...sample.slice(1)], 'chapter');
+
+  assert.deepEqual(result.summary.map(segment => segment.videoId), ['chapter']);
+  assert.equal(result.questions.length, 1);
+  const [question] = result.questions;
+  assert.equal(question.segmentId, 'selected');
+  assert.equal(question.videoId, 'chapter');
+  assert.equal(question.startSec, 156);
+  assert.equal(question.options[question.correctIndex], '主鍵');
+  assert.deepEqual(new Set(question.options), new Set(['主鍵', '外鍵', '索引', '交易']));
+});
