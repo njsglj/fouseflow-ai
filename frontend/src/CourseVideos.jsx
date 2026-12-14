@@ -14,6 +14,8 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
   const [playError, setPlayError] = useState('');
   const resumeAt = useRef(0);
   const player = useRef(null);
+  const videoPanel = useRef(null);
+  const videoHeading = useRef(null);
   const youtube = youtubeId(url);
   const request = useRef(0);
   const [startAt, setStartAt] = useState(0);
@@ -136,11 +138,18 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
   }
 
   const playbackVersion = request.current;
-  useImperativeHandle(playerRef, () => ({ playAt: play }));
+  useImperativeHandle(playerRef, () => ({
+    playAt(id, position) {
+      const playback = play(id, position);
+      videoHeading.current?.focus({ preventScroll: true });
+      videoPanel.current?.scrollIntoView({ block: 'start' });
+      return playback;
+    }
+  }));
 
   return (
-    <section className="panel">
-      <h3>課程影片</h3>
+    <section className="panel" ref={videoPanel}>
+      <h3 ref={videoHeading} tabIndex={-1}>課程影片</h3>
       {!course.canPlay && <p>此課程影片僅開放給有觀看權限的帳號。</p>}
       {course.canPlay && !course.videos.length && <p>此課程目前沒有影片。</p>}
       {course.videos.length > 0 && (
