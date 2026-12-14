@@ -1,4 +1,4 @@
-name: StudyFlow integration checks
+name: FouseFlow AI integration checks
 on:
   push:
     branches: [main]
