@@ -5,7 +5,7 @@
 ## 正式服務與發布規則
 
 - 唯一正式原始碼與發布分支：`main`。
-- 正式前端（Vercel）：https://studyflow-ai-pearl.vercel.app/
+- 正式前端（Vercel）：https://fouseflow-ai-njsglj.vercel.app/
 - 正式後端（Render）：https://studyflow-api-e8c4.onrender.com/api
 - 正式資料庫：既有 FouseFlow AI Production Supabase 專案，前後端須使用同一專案。
 - 功能修正以 `main` 為準；不再以獨立開發站作為交付網站。
