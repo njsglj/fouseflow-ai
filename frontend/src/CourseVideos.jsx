@@ -21,7 +21,7 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
   const [startAt, setStartAt] = useState(0);
 
   const [progressError, setProgressError] = useState(false);
-  const [progressPercent, setProgressPercent] = useState(null);
+  const [confirmedProgress, setConfirmedProgress] = useState(null);
   const [savingProgress, setSavingProgress] = useState(false);
   const saved = useRef(new Map());
   const pending = useRef(new Map());
@@ -64,7 +64,7 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
       try {
         const confirmed = await savePosition(studentId, id, seconds, percent);
         if (request.current === version && saved.current.get(id) === record) {
-          setProgressPercent(confirmed.progress_percent);
+          setConfirmedProgress(confirmed);
           setSavingProgress(false);
           setProgressError(false);
         }
@@ -113,7 +113,7 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
     lastSample.current = null;
     const version = ++request.current;
     setVideoId(id);
-    setProgressPercent(null);
+    setConfirmedProgress(null);
     setSavingProgress(false);
     setUrl('');
     setPlayError('');
@@ -125,7 +125,7 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
       ]);
       if (version !== request.current) return;
       const start = position ?? progress?.watched_seconds ?? 0;
-      setProgressPercent(progress?.progress_percent ?? null);
+      setConfirmedProgress(progress ?? null);
       setProgressError(Boolean(progressUnavailable));
       resumeAt.current = Number.isFinite(start) ? Math.max(0, Math.floor(start)) : 0;
       setStartAt(resumeAt.current);
@@ -137,6 +137,7 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
     }
   }
 
+  const activeVideoTitle = course.videos.find(video => video.id === videoId)?.title;
   const playbackVersion = request.current;
   useImperativeHandle(playerRef, () => ({
     playAt(id, position) {
@@ -167,17 +168,23 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
           )}
         </div>
       )}
+      {activeVideoTitle && <p>目前影片 · {activeVideoTitle}</p>}
       {loading && <p role="status">正在載入影片…</p>}
       {studentId && progressError && <p role="status">目前無法同步觀看進度，仍可繼續播放。</p>}
-      {studentId && (savingProgress || progressPercent !== null) && (
-        <p role="status">{savingProgress ? '正在儲存觀看進度…' : `觀看進度 ${progressPercent}%`}</p>
+      {studentId && (savingProgress || confirmedProgress) && (
+        <p role="status">
+          {savingProgress ? '正在儲存觀看進度…' : <>
+            續播位置 {Math.floor(confirmedProgress.watched_seconds / 60)}:{String(confirmedProgress.watched_seconds % 60).padStart(2, '0')}
+            {confirmedProgress.progress_percent != null && ` · 觀看進度 ${confirmedProgress.progress_percent}%`}
+          </>}
+        </p>
       )}
       {playError && <p role="alert">{playError}</p>}
       {youtube && <>
         <YouTubePlayer
           key={playbackVersion}
           id={youtube}
-          title={course.videos.find(video => video.id === videoId)?.title || 'YouTube 影片'}
+          title={activeVideoTitle || 'YouTube 影片'}
           startAt={startAt}
           onPosition={studentId ? (position, duration) => {
             if (Number.isFinite(position) && request.current === playbackVersion) {
