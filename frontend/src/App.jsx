@@ -80,7 +80,7 @@ function StudyFlow() {
     return (
       <main className="login">
         <div className="login-card">
-          <h2>StudyFlow AI</h2>
+          <h2>FouseFlow AI</h2>
           <p>正在確認登入狀態...</p>
         </div>
       </main>
@@ -102,7 +102,7 @@ function StudyFlow() {
               <BrainCircuit />
             </div>
             <div>
-              <b>StudyFlow AI</b>
+              <b>FouseFlow AI</b>
               <small>智慧課程影片學習平台</small>
             </div>
           </div>
@@ -143,9 +143,9 @@ function StudyFlow() {
           </div>
         </div>
 
-        <section className="login-art brand-landing" aria-label="StudyFlow 平台介紹">
+        <section className="login-art brand-landing" aria-label="FouseFlow 平台介紹">
           <div className="landing-inner">
-            <span className="eyebrow">STUDYFLOW AI / 3.1</span>
+            <span className="eyebrow">FOUSEFLOW AI / 3.1</span>
             <h1>從觀看影片，<br/>到<span>真正理解。</span></h1>
             <p>整合課程影音、知識檢索與智慧複習，打造自己的學習節奏。</p>
             <div className="landing-features">
@@ -153,7 +153,7 @@ function StudyFlow() {
               <article><PlayCircle size={24}/><div><b>影片時間戳記</b><small>從課程重點回看對應片段</small></div></article>
               <article><BookOpen size={24}/><div><b>智慧複習中心</b><small>教材摘錄與自動複習測驗</small></div></article>
             </div>
-            <small className="landing-foot">STUDYFLOW AI · 個人化課程學習平台</small>
+            <small className="landing-foot">FOUSEFLOW AI · 個人化課程學習平台</small>
           </div>
         </section>
       </main>
@@ -392,7 +392,7 @@ function Workspace({ user, profile, role, logout }) {
           </div>
 
           <div>
-            <b>StudyFlow AI</b>
+            <b>FouseFlow AI</b>
             <small>LEARNING PLATFORM</small>
           </div>
         </div>
@@ -498,7 +498,7 @@ function Workspace({ user, profile, role, logout }) {
 
           <div className="top-right">
             <span className="status-dot" />
-            STUDYFLOW AI 3.1
+            FOUSEFLOW AI 3.1
             <div className="avatar">{name[0]}</div>
           </div>
         </header>
