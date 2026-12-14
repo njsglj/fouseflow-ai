@@ -54,7 +54,7 @@ export default function LineBinding({userId}){
   {(available===true||linked===true)&&<p>綁定狀態：{linked===null?'尚未確認':linked?'已綁定':'未綁定'}</p>}
   <div className="manage-course-actions"><button type="button" disabled={busy} onClick={()=>setRevision(n=>n+1)}>重新整理狀態</button></div>
   {available===true&&linked===false&&<form className="manage-course-form" onSubmit={bind}>
-   <p>向已設定完成的 StudyFlow LINE 官方帳號傳送「綁定」，取得五分鐘內有效的驗證碼。官方帳號尚未上線時請勿使用其他帳號的驗證碼。</p>
+   <p>向已設定完成的 FouseFlow LINE 官方帳號傳送「綁定」，取得五分鐘內有效的驗證碼。官方帳號尚未上線時請勿使用其他帳號的驗證碼。</p>
    <label>一次性驗證碼<input type="password" autoComplete="off" spellCheck={false} maxLength={32} value={code} onChange={e=>setCode(e.target.value)} required/></label>
    <div className="manage-course-actions"><button type="submit" disabled={busy}>確認綁定</button></div>
   </form>}
