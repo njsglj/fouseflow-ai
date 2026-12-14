@@ -12,7 +12,6 @@ export default function VideoKnowledge({ course, onImported }) {
   const [error,setError]=useState('');
   const pending=useRef(false);
   const time=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
-  const staging=import.meta.env.MODE==='staging';
 
   async function perform(task) {
     if(pending.current)return;
@@ -79,7 +78,7 @@ export default function VideoKnowledge({ course, onImported }) {
       </select></label>
       <label>匯入字幕檔<input key={videoId} type="file" accept=".srt,.vtt" disabled={!videoId} onChange={readFile}/></label>
       <label><span><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> 我確認有權使用此影片及其聲音，並同意傳送至外部語音辨識服務。</span></label>
-      <div className="manage-course-actions"><button type="button" disabled={busy||staging||!videoId||!consent} onClick={transcribe}>AI 自動轉錄私密 MP4（20 MB 以內）</button></div>
+      <div className="manage-course-actions"><button type="button" disabled={busy||!videoId||!consent} onClick={transcribe}>AI 自動轉錄私密 MP4（20 MB 以內）</button></div>
       {preview&&<div>
         <p>已解析 {preview.name}：{preview.segments.length} 個片段（可核對全部片段）。</p>
         {preview.segments.map(s=><article key={s.title} className="study-source">
@@ -89,8 +88,7 @@ export default function VideoKnowledge({ course, onImported }) {
       </div>}
     </fieldset>
     <p className="muted">每批最多索引 8 個片段。外部向量服務須先經授權及後端白名單設定，可能產生費用。</p>
-    <div className="manage-course-actions"><button type="button" disabled={busy||staging} onClick={index}>更新向量索引</button></div>
-    {staging&&<p className="muted">純前端 staging 模式不呼叫外部向量 API。</p>}
+    <div className="manage-course-actions"><button type="button" disabled={busy} onClick={index}>更新向量索引</button></div>
     {busy&&<p role="status">處理中…</p>}
     {message&&<p role="status">{message}</p>}
     {error&&<p role="alert">{error}</p>}
