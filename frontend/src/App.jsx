@@ -46,12 +46,12 @@ import {
 export default function App() {
   return (
     <AuthProvider>
-      <StudyFlow />
+      <FouseFlow />
     </AuthProvider>
   );
 }
 
-function StudyFlow() {
+function FouseFlow() {
   const {
     user,
     profile,
