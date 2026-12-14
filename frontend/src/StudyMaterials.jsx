@@ -10,7 +10,7 @@ export default function StudyMaterials({ course, onPlay }) {
   const questions=materials.questions;
   const answered=questions.filter(q=>Number.isInteger(answers[q.id])).length;
   const score=questions.filter(q=>answers[q.id]===q.correctIndex).length;
-  const playable=id=>course.videos.some(v=>v.id===id);
+  const videoTitles = new Map(course.videos.map(video => [video.id, video.title]));
   const time=seconds=>Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
 
   function reset() {setAnswers({});setGraded(false);}
@@ -33,7 +33,7 @@ export default function StudyMaterials({ course, onPlay }) {
         materials.summary.map(s=><article key={s.segmentId} className="study-source">
           <b>{s.title}</b>
           <p>{s.excerpt}{s.truncated?'…':''}</p>
-          <button type="button" disabled={!playable(s.videoId)} onClick={()=>onPlay(s.videoId,s.startSec)}>回看影片 · {time(s.startSec)}</button>
+          <button type="button" disabled={!videoTitles.has(s.videoId)} onClick={()=>onPlay(s.videoId,s.startSec)}>回看 {videoTitles.get(s.videoId) ?? "影片"} · {time(s.startSec)}</button>
         </article>)}
       {materials.summaryLimited && <p className="muted">目前展示前 {materials.summary.length} 個片段，共 {materials.totalSegments} 個。可切換單部影片查看。</p>}
     </> : <>
@@ -50,7 +50,7 @@ export default function StudyMaterials({ course, onPlay }) {
           {graded && <div className="study-explanation" role="status">
             <b>{answers[q.id]===q.correctIndex?'答對了':'需要再複習'} · 正解：{q.options[q.correctIndex]}</b>
             <p>{q.explanation}</p>
-            <button type="button" disabled={!playable(q.videoId)} onClick={()=>onPlay(q.videoId,q.startSec)}>回看教材 · {time(q.startSec)}</button>
+            <button type="button" disabled={!videoTitles.has(q.videoId)} onClick={()=>onPlay(q.videoId,q.startSec)}>回看 {videoTitles.get(q.videoId) ?? "教材"} · {time(q.startSec)}</button>
           </div>}
         </fieldset>)}
         {graded ? <><p role="status"><b>測驗結果：{score} / {questions.length}</b></p><button type="button" onClick={reset}>重新作答</button></> :
