@@ -22,8 +22,32 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
   const [progressPercent, setProgressPercent] = useState(null);
   const [savingProgress, setSavingProgress] = useState(false);
   const saved = useRef(new Map());
-  const pending = useRef(Promise.resolve());
+  const pending = useRef(new Map());
+  const youtubeLinks = useRef(null);
   const lastSample = useRef(null);
+  const hasVideos = course.videos.length > 0;
+
+  useEffect(() => {
+    if (!course.canPlay || !hasVideos) return;
+    // Use the same course visibility policy as the rest of the video catalog.
+    // Private storage videos continue to use the playback endpoint.
+    const controller = new AbortController();
+    youtubeLinks.current = Promise.resolve(supabase.from('videos')
+      .select('id,video_url').eq('course_id', course.id).is('storage_path', null)
+      .abortSignal(controller.signal))
+      .then(({ data, error }) => {
+        if (error) return null;
+        return new Map(data
+          .filter(video => video.video_url?.startsWith('https://') && youtubeId(video.video_url))
+          .map(video => [video.id, video.video_url]));
+      })
+      .catch(() => null);
+
+    return () => {
+      controller.abort();
+      youtubeLinks.current = null;
+    };
+  }, [course.id, course.canPlay, hasVideos]);
 
   const persist = useCallback((id, position, duration, version) => {
     if (!studentId || !Number.isFinite(position) || position < 0 || position >= 2147483647) return;
@@ -34,7 +58,7 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
     const record = { seconds, percent };
     saved.current.set(id, record);
     if (request.current === version) setSavingProgress(true);
-    pending.current = pending.current.then(async () => {
+    const operation = (pending.current.get(id) ?? Promise.resolve()).then(async () => {
       try {
         const confirmed = await savePosition(studentId, id, seconds, percent);
         if (request.current === version && saved.current.get(id) === record) {
@@ -51,6 +75,10 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
         }
       }
     });
+    pending.current.set(id, operation);
+    void operation.then(() => {
+      if (pending.current.get(id) === operation) pending.current.delete(id);
+    });
   }, [studentId]);
 
   const flush = useCallback(() => {
@@ -58,7 +86,25 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
     if (sample) persist(sample.id, sample.position, sample.duration, sample.version);
   }, [persist]);
 
-  useEffect(() => () => flush(), [flush]);
+  useEffect(() => () => {
+    flush();
+    request.current++;
+  }, [flush]);
+
+  async function resolvePlaybackUrl(id) {
+    const links = await youtubeLinks.current;
+    return links?.get(id) ?? (await getPlayback(course.id, id)).url;
+  }
+
+  async function loadProgress(id) {
+    if (!studentId) return {};
+    try {
+      await pending.current.get(id);
+      return { progress: await readProgress(studentId, id) };
+    } catch {
+      return { progressUnavailable: true };
+    }
+  }
 
   async function play(id, position) {
     flush();
@@ -71,22 +117,14 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
     setPlayError('');
     setLoading(true);
     try {
-      const { url } = await getPlayback(course.id, id);
-      let start = position;
-      if (studentId) {
-        try {
-          await pending.current;
-          const progress = await readProgress(studentId, id);
-          start ??= progress?.watched_seconds ?? 0;
-          if (version === request.current) {
-            if (progress?.progress_percent != null) setProgressPercent(progress.progress_percent);
-            setProgressError(false);
-          }
-        } catch {
-          if (version === request.current) setProgressError(true);
-        }
-      }
+      const [url, { progress, progressUnavailable }] = await Promise.all([
+        resolvePlaybackUrl(id),
+        loadProgress(id)
+      ]);
       if (version !== request.current) return;
+      const start = position ?? progress?.watched_seconds ?? 0;
+      setProgressPercent(progress?.progress_percent ?? null);
+      setProgressError(Boolean(progressUnavailable));
       resumeAt.current = Number.isFinite(start) ? Math.max(0, Math.floor(start)) : 0;
       setStartAt(resumeAt.current);
       setUrl(url);
@@ -108,7 +146,7 @@ export default function CourseVideos({ course, canAddVideo, onVideoAdded, player
       {course.videos.length > 0 && (
         <div className="inline-form">
           <label htmlFor="course-video">選擇影片</label>
-          <select id="course-video" value={videoId} disabled={loading}
+          <select id="course-video" value={videoId}
             onChange={event => play(event.target.value)}>
             <option value="" disabled>請選擇</option>
             {course.videos.map(video => <option key={video.id} value={video.id}>{video.title}</option>)}
