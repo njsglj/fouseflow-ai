@@ -71,7 +71,8 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     service: 'StudyFlow API',
     version: '3.1.0',
-    authentication: 'Supabase'
+    authentication: 'Supabase',
+    commit: process.env.RENDER_GIT_COMMIT || null
   });
 });
 
