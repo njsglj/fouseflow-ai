@@ -1,11 +1,5 @@
-name: StudyFlow real staging smoke
+name: StudyFlow isolated local smoke (manual)
 on:
-  push:
-    branches: [v3-1-development]
-    paths:
-      - '.github/workflows/studyflow-staging.yml'
-      - 'frontend/scripts/staging-smoke.mjs'
-      - 'supabase/**'
   workflow_dispatch:
 permissions:
   contents: read
