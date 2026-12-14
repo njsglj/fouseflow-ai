@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: studyflow-api
+    name: fouseflow-ai-api
     runtime: node
     rootDir: backend
     buildCommand: npm install
