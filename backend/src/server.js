@@ -69,7 +69,7 @@ app.get('/api/line/availability', requireAuth, requireRole('student'), (_req, re
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    service: 'StudyFlow API',
+    service: 'FouseFlow AI API',
     version: '3.1.0',
     authentication: 'Supabase',
     commit: process.env.RENDER_GIT_COMMIT || null
@@ -313,5 +313,5 @@ app.use((error, _req, res, _next) => {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = process.env.PORT || 4000;
-  app.listen(port, () => console.log(`StudyFlow API listening on ${port}`));
+  app.listen(port, () => console.log(`FouseFlow AI API listening on ${port}`));
 }
