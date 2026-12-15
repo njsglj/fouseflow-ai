@@ -171,3 +171,34 @@ a{color:var(--sf-accent)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .course-card[href] { color: inherit; text-decoration: none; }
+
+.login-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 24px;
+  padding: 5px;
+  border: 1px solid var(--sf-border);
+  border-radius: 12px;
+  background: #0e252d;
+}
+.login-mode button {
+  min-height: 44px;
+  padding: 8px;
+  background: transparent;
+  color: var(--sf-muted);
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.login-mode button[aria-pressed="true"] {
+  background: #72d6bf;
+  color: #09242b;
+}
+.login-mode button[aria-pressed="false"]:hover {
+  border-color: #51bda8;
+  color: var(--sf-text);
+}
+.login-mode button:focus-visible {
+  outline: 2px solid #baf8e9;
+  outline-offset: 2px;
+}

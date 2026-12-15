@@ -66,10 +66,13 @@ function FouseFlow() {
   } = useAuth();
 
   const [authPage, setAuthPage] = useState('login');
+  const [loginMode, setLoginMode] = useState('student');
+  const [requestedMode, setRequestedMode] = useState(null);
 
   async function logout() {
     try {
       await signOut();
+      setRequestedMode(null);
       setAuthPage('login');
     } catch (error) {
       alert(error.message);
@@ -109,38 +112,30 @@ function FouseFlow() {
 
           {error && <p role="alert">{error}</p>}
 
-          {authPage === 'login' && <Login />}
-
-          {authPage === 'register' && <Register />}
-
-          {authPage === 'forgot' && <ForgotPassword />}
-
-          <div className="login-actions">
-            {authPage === 'login' ? (
-              <>
-                <button
-                  className="secondary"
-                  onClick={() => setAuthPage('register')}
-                >
-                  註冊新帳號
+          {authPage === 'login' ? (
+            <Login
+              mode={loginMode}
+              onModeChange={setLoginMode}
+              onLoginAttempt={setRequestedMode}
+              onRegister={() => {
+                setRequestedMode(null);
+                setAuthPage('register');
+              }}
+              onForgotPassword={() => {
+                setRequestedMode(null);
+                setAuthPage('forgot');
+              }}
+            />
+          ) : (
+            <>
+              {authPage === 'register' ? <Register /> : <ForgotPassword />}
+              <div className="login-actions">
+                <button className="secondary" onClick={() => setAuthPage('login')}>
+                  返回登入
                 </button>
-
-                <button
-                  className="secondary"
-                  onClick={() => setAuthPage('forgot')}
-                >
-                  忘記密碼
-                </button>
-              </>
-            ) : (
-              <button
-                className="secondary"
-                onClick={() => setAuthPage('login')}
-              >
-                返回會員登入
-              </button>
-            )}
-          </div>
+              </div>
+            </>
+          )}
         </div>
 
         <section className="login-art brand-landing" aria-label="FouseFlow 平台介紹">
@@ -181,6 +176,30 @@ function FouseFlow() {
           <h2>無法載入使用者資料</h2>
           <p>{profileError || '找不到有效的使用者角色'}</p>
           <button onClick={logout}>登出</button>
+        </div>
+      </main>
+    );
+  }
+
+  const accountMode = role === 'student' ? 'student' : 'teacher';
+  if (requestedMode && requestedMode !== accountMode) {
+    const accountPortal = accountMode === 'student' ? '學生登入' : '教師登入';
+    return (
+      <main className="login recovery-layout">
+        <div className="login-card">
+          <h2>請切換至{accountPortal}</h2>
+          <p>這個帳號使用「{accountPortal}」入口。</p>
+          <div className="login-actions">
+            <button type="button" onClick={() => {
+              setLoginMode(accountMode);
+              setRequestedMode(accountMode);
+            }}>
+              切換入口並繼續
+            </button>
+            <button type="button" className="secondary" onClick={logout}>
+              登出並返回登入
+            </button>
+          </div>
         </div>
       </main>
     );
