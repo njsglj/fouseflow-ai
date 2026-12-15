@@ -1,4 +1,6 @@
-# StudyFlow AI 資料庫設計（MongoDB）
+# FFouseFlow AI 早期資料庫設計（MongoDB 原型）
+
+現行正式版使用 Supabase PostgreSQL，請參考[正式網站技術說明](../README.md)。
 
 本版以記憶體 seed data 示範資料流；正式版建議使用 MongoDB Atlas + Mongoose。
 
