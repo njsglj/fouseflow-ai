@@ -20,10 +20,21 @@ jobs:
       - name: Verify production frontend
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 --retry-delay 10 --max-time 45 "$SITE/" -o /tmp/fouseflow.html
-          grep -qi '<title>FouseFlow AI</title>' /tmp/fouseflow.html
-          echo 'Production frontend branding: PASS'
+          for attempt in 1 2 3; do
+            if curl -fsSL --max-time 30 "$SITE/" -o /tmp/fouseflow.html; then
+              if grep -qi '<title>FouseFlow AI</title>' /tmp/fouseflow.html; then
+                echo 'Production frontend branding: PASS'
+                exit 0
+              fi
+              grep -Eoi '<title>[^<]*</title>' /tmp/fouseflow.html | head -c 240 || true
+              echo
+            fi
+            if [ "$attempt" != 3 ]; then sleep 10; fi
+          done
+          echo 'Public frontend did not return the expected HTML title.'
+          exit 1
       - name: Verify Render API health
+        if: always() && !cancelled()
         run: |
           set -euo pipefail
           curl -fsS --retry 3 --retry-delay 15 --max-time 70 "$API/health" -o /tmp/fouseflow-health.json
@@ -37,6 +48,7 @@ jobs:
           print('Deployed commit:', data.get('commit') or 'not reported')
           PY
       - name: Verify CORS for both official domains
+        if: always() && !cancelled()
         run: |
           set -euo pipefail
           for origin in "$SITE" "$LEGACY_SITE"; do
@@ -59,6 +71,7 @@ jobs:
           PY
           done
       - name: Verify anonymous course API is denied
+        if: always() && !cancelled()
         run: |
           set -euo pipefail
           status=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' "$API/courses")
