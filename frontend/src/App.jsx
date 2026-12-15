@@ -128,7 +128,7 @@ function FouseFlow() {
             />
           ) : (
             <>
-              {authPage === 'register' ? <Register /> : <ForgotPassword />}
+              {authPage === 'register' ? <Register mode={loginMode} /> : <ForgotPassword />}
               <div className="login-actions">
                 <button className="secondary" onClick={() => setAuthPage('login')}>
                   返回登入
@@ -182,6 +182,32 @@ function FouseFlow() {
   }
 
   const accountMode = role === 'student' ? 'student' : 'teacher';
+  const showTeacherApplication = role === 'student' && (
+    requestedMode === 'teacher' ||
+    (requestedMode === null && user.user_metadata?.teacher_registration === true)
+  );
+
+  if (showTeacherApplication) {
+    return (
+      <main className="login recovery-layout">
+        <div className="login-card">
+          <h2>教師資格申請</h2>
+          <p>請提供任教單位或課程及申請原因。審核結果會顯示在通知中心。</p>
+          <SupportCenter role={role} teacherApplication />
+          <div className="login-actions">
+            <button type="button" className="secondary" onClick={() => {
+              setLoginMode('student');
+              setRequestedMode('student');
+            }}>
+              進入學生工作區
+            </button>
+            <button type="button" className="secondary" onClick={logout}>登出</button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   if (requestedMode && requestedMode !== accountMode) {
     const accountPortal = accountMode === 'student' ? '學生登入' : '教師登入';
     return (

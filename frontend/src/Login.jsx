@@ -60,7 +60,7 @@ export default function Login({ mode, onModeChange, onLoginAttempt, onRegister, 
           </button>
         </div>
         <h2>{mode === 'student' ? '學生登入' : '教師登入'}</h2>
-        <p>{mode === 'student' ? '登入後即可選修課程與複習教材。' : '教師與管理員請使用現有帳號登入。'}</p>
+        <p>{mode === 'student' ? '登入後即可選修課程與複習教材。' : '供教師與管理員登入。'}</p>
 
         <form onSubmit={handleLogin}>
           <label htmlFor="login-email">電子郵件</label>
@@ -93,11 +93,9 @@ export default function Login({ mode, onModeChange, onLoginAttempt, onRegister, 
         {message && <p role="status">{message}</p>}
 
         <div className="login-actions">
-          {mode === 'student' && (
-            <button type="button" className="secondary" onClick={onRegister} disabled={loading}>
-              註冊學生帳號
-            </button>
-          )}
+          <button type="button" className="secondary" onClick={onRegister} disabled={loading}>
+            {mode === 'student' ? '註冊學生帳號' : '註冊教師帳號'}
+          </button>
           <button type="button" className="secondary" onClick={onForgotPassword} disabled={loading}>
             忘記密碼
           </button>

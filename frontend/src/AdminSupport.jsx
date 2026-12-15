@@ -84,36 +84,52 @@ export function NotificationCenter({unread,onChanged}){
   </article>)}</div><Pager page={page} busy={action.busy}/>
  </section>;
 }
-export function SupportCenter({role,onChanged}){
+const teacherApplicationTitle = '教師資格申請';
+
+export function SupportCenter({role,onChanged,teacherApplication=false}){
  const page=usePage('studyflow_support_list'),action=useAction();
  const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[drafts,setDrafts]=useState({});
  const admin=role==='admin';
- function submit(e){e.preventDefault();action.run(async()=>{
-  const id=await rpc('studyflow_support_create',supportFields(title,description));
-  if(typeof id!=='string')throw Error('回報結果未確認，請先重新整理。');
-  setTitle('');setDescription('');page.setOffset(0);page.refresh();onChanged();return '問題已提交，請在此查看處理結果。';
- })}
+ const [applicationSubmitted,setApplicationSubmitted]=useState(false);
+ const rows=teacherApplication
+  ? page.rows.filter(row=>row.title===teacherApplicationTitle)
+  : page.rows;
+ const applicationPending=teacherApplication && (
+  applicationSubmitted || rows.some(row=>row.status==='open'||row.status==='processing')
+ );
+ function submit(e){e.preventDefault();
+  if(applicationPending)return;
+  action.run(async()=>{
+   const id=await rpc('studyflow_support_create',supportFields(teacherApplication?teacherApplicationTitle:title,description));
+   if(typeof id!=='string')throw Error('送出結果未確認，請重新整理後查看紀錄。');
+   if(teacherApplication)setApplicationSubmitted(true);
+   setTitle('');setDescription('');page.setOffset(0);page.refresh();onChanged?.();
+   return teacherApplication?'申請已送出，請等待管理員審核。':'問題已提交，請在此查看處理結果。';
+  });
+ }
  function reply(row){action.run(async()=>{
   const draft=drafts[row.id]||{status:row.status,reply:row.admin_reply};
   if(await rpc('studyflow_support_reply',replyFields(row.id,draft.status,draft.reply))!==true)throw Error('找不到案件或狀態未更新。');
   setDrafts(old=>{const next={...old};delete next[row.id];return next});page.refresh();onChanged();return '案件已更新並建立通知。';
  })}
  return <section className="panel support-panel">
-  <div className="section-head"><h3>{admin?'問題回報管理':'我的問題回報'}</h3><button className="text-btn" type="button" onClick={page.refresh}>重新整理</button></div>
-  {!admin&&<form className="manage-course-form" onSubmit={submit}>
-   <label>問題標題<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} required/></label>
-   <label>問題描述<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={2000} rows={4} required/></label>
+  <div className="section-head"><h3>{teacherApplication?'申請紀錄':admin?'問題回報管理':'我的問題回報'}</h3><button className="text-btn" type="button" onClick={page.refresh}>重新整理</button></div>
+  {!admin&&!applicationPending&&<form className="manage-course-form" onSubmit={submit}>
+   {!teacherApplication&&<label>問題標題<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} required/></label>}
+   <label>{teacherApplication?'申請說明':'問題描述'}<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={2000} rows={4} required/></label>
    <p className="muted">不要填寫密碼、API 金鑰或不必要的個人資料。每小時最多提交 5 次。</p>
-   <div className="manage-course-actions"><button disabled={action.busy} type="submit">提交問題回報</button></div>
+   <div className="manage-course-actions"><button disabled={action.busy||(teacherApplication&&(page.loading||Boolean(page.error)))} type="submit">{teacherApplication?'送出教師資格申請':'提交問題回報'}</button></div>
   </form>}
   <Feedback page={page} action={action}/>
-  {!page.loading&&!page.error&&!page.rows.length&&<p>目前沒有案件。</p>}
-  <div className="support-list">{page.rows.map(row=>{
+  {!page.loading&&!page.error&&!rows.length&&<p>{teacherApplication?'本頁沒有教師資格申請。':'目前沒有案件。'}</p>}
+  <div className="support-list">{rows.map(row=>{
    const draft=drafts[row.id]||{status:row.status,reply:row.admin_reply};
    const edit=(key,value)=>setDrafts(old=>({...old,[row.id]:{...draft,[key]:value}}));
    return <article className="support-item" key={row.id}><small>{statusLabels[row.status]} · {date(row.updated_at)}</small><h4>{row.title}</h4><p>{row.description}</p>
     {row.admin_reply&&<p className="support-reply">管理員回覆：{row.admin_reply}</p>}
-    {admin&&<><small>回報者：{row.user_id}</small><label>處理狀態<select value={draft.status} onChange={e=>edit('status',e.target.value)}>{Object.entries(statusLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+    {admin&&<><small>回報者：{row.user_id}</small>
+     {row.title===teacherApplicationTitle&&<p>審核通過後，請至「系統管理」將此帳號變更為教師，再回覆申請人。</p>}
+     <label>處理狀態<select value={draft.status} onChange={e=>edit('status',e.target.value)}>{Object.entries(statusLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
      <label>處理回覆<textarea rows={3} maxLength={2000} value={draft.reply} onChange={e=>edit('reply',e.target.value)}/></label>
      <div className="manage-course-actions"><button type="button" disabled={action.busy||!draft.reply.trim()} onClick={()=>reply(row)}>更新案件</button></div></>}
    </article>

@@ -2,7 +2,8 @@
 import React, { useState } from 'react';
 import { supabase } from './supabase';
 
-export default function Register() {
+export default function Register({ mode }) {
+  const teacherRegistration = mode === 'teacher';
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,7 +39,8 @@ export default function Register() {
         options: {
           emailRedirectTo: window.location.origin + '/',
           data: {
-            full_name: fullName.trim()
+            full_name: fullName.trim(),
+            ...(teacherRegistration && { teacher_registration: true })
           }
         }
       });
@@ -48,7 +50,9 @@ export default function Register() {
       if (data.session) {
         setMessage('註冊成功，已登入系統！');
       } else {
-        setMessage('註冊申請已送出，請至電子郵件信箱確認驗證信。');
+        setMessage(teacherRegistration
+          ? '請先確認電子郵件驗證信，回到平台後即可送出教師資格申請。'
+          : '註冊申請已送出，請至電子郵件信箱確認驗證信。');
       }
 
       setPassword('');
@@ -64,13 +68,15 @@ export default function Register() {
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <h1>StudyFlow AI</h1>
-        <h2>會員註冊</h2>
-        <p>建立您的智慧學習帳號</p>
+        <h2>{teacherRegistration ? '教師註冊' : '會員註冊'}</h2>
+        <p>{teacherRegistration
+          ? '先建立帳號並驗證電子郵件，再送出教師資格申請。管理員審核通過後即可使用教師功能。'
+          : '建立您的智慧學習帳號'}</p>
 
         <form onSubmit={handleRegister}>
-          <label>姓名</label>
+          <label htmlFor="register-name">姓名</label>
           <input
+            id="register-name"
             type="text"
             placeholder="請輸入姓名"
             value={fullName}
@@ -79,8 +85,9 @@ export default function Register() {
             required
           />
 
-          <label>電子郵件</label>
+          <label htmlFor="register-email">電子郵件</label>
           <input
+            id="register-email"
             type="email"
             placeholder="請輸入電子郵件"
             value={email}
@@ -89,8 +96,9 @@ export default function Register() {
             required
           />
 
-          <label>密碼</label>
+          <label htmlFor="register-password">密碼</label>
           <input
+            id="register-password"
             type="password"
             placeholder="至少 8 個字元"
             value={password}
@@ -100,8 +108,9 @@ export default function Register() {
             required
           />
 
-          <label>確認密碼</label>
+          <label htmlFor="register-confirm-password">確認密碼</label>
           <input
+            id="register-confirm-password"
             type="password"
             placeholder="請再次輸入密碼"
             value={confirmPassword}
