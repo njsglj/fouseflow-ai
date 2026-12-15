@@ -1,0 +1,66 @@
+name: FouseFlow AI live production checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fouseflow-production-health
+  cancel-in-progress: true
+jobs:
+  public-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SITE: https://fouseflow-ai-njsglj.vercel.app
+      LEGACY_SITE: https://studyflow-ai-pearl.vercel.app
+      API: https://studyflow-api-e8c4.onrender.com/api
+    steps:
+      - name: Verify production frontend
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-delay 10 --max-time 45 "$SITE/" -o /tmp/fouseflow.html
+          grep -qi '<title>FouseFlow AI</title>' /tmp/fouseflow.html
+          echo 'Production frontend branding: PASS'
+      - name: Verify Render API health
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 3 --retry-delay 15 --max-time 70 "$API/health" -o /tmp/fouseflow-health.json
+          python3 - <<'PY'
+          import json
+          with open('/tmp/fouseflow-health.json') as f:
+              data=json.load(f)
+          assert data.get('ok') is True, 'Backend is not healthy'
+          print('Service:', data.get('service'))
+          print('Version:', data.get('version'))
+          print('Deployed commit:', data.get('commit') or 'not reported')
+          PY
+      - name: Verify CORS for both official domains
+        run: |
+          set -euo pipefail
+          for origin in "$SITE" "$LEGACY_SITE"; do
+            curl -fsS --max-time 30 -D /tmp/fouseflow-headers -o /dev/null \
+              -X OPTIONS "$API/courses" -H "Origin: $origin" \
+              -H 'Access-Control-Request-Method: GET' \
+              -H 'Access-Control-Request-Headers: authorization'
+            python3 - "$origin" <<'PY'
+          import sys
+          origin=sys.argv[1]
+          headers={}
+          with open('/tmp/fouseflow-headers') as f:
+              for line in f:
+                  if ':' in line:
+                      k,v=line.split(':',1)
+                      headers[k.lower().strip()]=v.strip()
+          assert headers.get('access-control-allow-origin') == origin, 'CORS origin mismatch'
+          assert 'authorization' in [v.strip().lower() for v in headers.get('access-control-allow-headers','').split(',')], 'Authorization header not allowed'
+          print('CORS:', origin, 'PASS')
+          PY
+          done
+      - name: Verify anonymous course API is denied
+        run: |
+          set -euo pipefail
+          status=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' "$API/courses")
+          test "$status" = 401
+          echo 'Unauthenticated course API rejected: PASS'
