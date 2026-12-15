@@ -37,6 +37,18 @@ const allowedOrigins = (
   .map(origin => origin.trim())
   .filter(Boolean);
 
+// Keep both official aliases working during the production domain migration.
+// Only extend an allowlist that already explicitly trusts one of these sites.
+const officialOrigins = [
+  'https://fouseflow-ai-njsglj.vercel.app',
+  'https://studyflow-ai-pearl.vercel.app'
+];
+if (officialOrigins.some(origin => allowedOrigins.includes(origin))) {
+  for (const origin of officialOrigins) {
+    if (!allowedOrigins.includes(origin)) allowedOrigins.push(origin);
+  }
+}
+
 app.use(cors({
   origin: allowedOrigins
 }));
