@@ -36,7 +36,7 @@ export default function ForgotPassword() {
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <h1>FFouseFlow AI</h1>
+        <h1>FouseFlow AI</h1>
         <h2>忘記密碼</h2>
         <p>請輸入您註冊時使用的電子郵件</p>
 

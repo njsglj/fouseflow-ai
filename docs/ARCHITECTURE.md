@@ -1,4 +1,4 @@
-# FFouseFlow AI 早期系統架構
+# FouseFlow AI 早期系統架構
 
 這份文件保留原型規劃。現行正式版使用 Supabase，請參考[正式網站技術說明](../README.md)。
 

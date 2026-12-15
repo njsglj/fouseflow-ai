@@ -1,4 +1,4 @@
-# FFouseFlow AI 早期資料庫設計（MongoDB 原型）
+# FouseFlow AI 早期資料庫設計（MongoDB 原型）
 
 現行正式版使用 Supabase PostgreSQL，請參考[正式網站技術說明](../README.md)。
 

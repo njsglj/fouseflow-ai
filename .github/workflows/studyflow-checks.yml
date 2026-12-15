@@ -1,4 +1,4 @@
-name: FFouseFlow AI integration checks
+name: FouseFlow AI integration checks
 on:
   push:
     branches: [main]

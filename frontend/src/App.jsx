@@ -83,7 +83,7 @@ function FouseFlow() {
     return (
       <main className="login">
         <div className="login-card">
-          <h2>FFouseFlow AI</h2>
+          <h2>FouseFlow AI</h2>
           <p>正在確認登入狀態...</p>
         </div>
       </main>
@@ -105,7 +105,7 @@ function FouseFlow() {
               <BrainCircuit />
             </div>
             <div>
-              <b>FFouseFlow AI</b>
+              <b>FouseFlow AI</b>
               <small>智慧課程影片學習平台</small>
             </div>
           </div>
@@ -141,7 +141,7 @@ function FouseFlow() {
         <section className="login-art brand-landing" aria-label="FouseFlow 平台介紹">
           <div className="landing-inner">
             <h1>智慧課程影片<br/><span>學習平台</span></h1>
-            <p>FFouseFlow AI 是智慧課程影片學習平台。學生可以選修課程、用中文向助教提問，點擊時間戳記回看相關影片片段，並用智慧測驗複習教材。</p>
+            <p>FouseFlow AI 是智慧課程影片學習平台。學生可以選修課程、用中文向助教提問，點擊時間戳記回看相關影片片段，並用智慧測驗複習教材。</p>
             <div className="landing-features">
               <article><BrainCircuit size={24}/><div><b>課程智慧助教</b><small>根據教材搜尋並引用來源</small></div></article>
               <article><PlayCircle size={24}/><div><b>影片時間戳記</b><small>從課程重點回看對應片段</small></div></article>
@@ -435,7 +435,7 @@ function Workspace({ user, profile, role, logout }) {
           </div>
 
           <div>
-            <b>FFouseFlow AI</b>
+            <b>FouseFlow AI</b>
             <small>LEARNING PLATFORM</small>
           </div>
         </div>
@@ -541,7 +541,7 @@ function Workspace({ user, profile, role, logout }) {
 
           <div className="top-right">
             <span className="status-dot" />
-            FFouseFlow AI 3.1
+            FouseFlow AI 3.1
             <div className="avatar">{name[0]}</div>
           </div>
         </header>

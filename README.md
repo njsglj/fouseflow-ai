@@ -1,8 +1,8 @@
-# FFouseFlow AI
+# FouseFlow AI
 
 智慧課程影片學習與問答平台（正式版 3.1）。
 
-## FFouseFlow AI 正式網站
+## FouseFlow AI 正式網站
 
 - 正式網站：https://fouseflow-ai-njsglj.vercel.app/
 - GitHub：https://github.com/njsglj/fouseflow-ai
@@ -12,7 +12,7 @@
 ## 正式服務與發布規則
 
 - 唯一正式原始碼與發布分支：`main`。
-- 正式資料庫：既有 FFouseFlow AI Production Supabase 專案，前後端須使用同一專案。
+- 正式資料庫：既有 FouseFlow AI Production Supabase 專案，前後端須使用同一專案。
 - 功能修正以 `main` 為準；不再以獨立開發站作為交付網站。
 - GitHub Actions 在 `main` 執行前後端測試與正式建置；獨立的本機資料庫驗收腳本僅供手動維護，不會操作正式資料庫或發布另一個網站。
 - 正式資料庫變更仍需先確認備份、相容性、RLS 與回復計畫。不可把 staging bootstrap 或假資料匯入正式環境。
@@ -124,7 +124,7 @@
 
 ## 3.1 全站整合與發布驗收
 
-- GitHub Actions 的 FFouseFlow AI integration checks 在 main push 時執行前後端全部 Node 測試及正式 Vite build；外部服務關閉，使用假環境值，不接觸正式資料庫。套件 lockfile 尚未建立，建置通過不等於可重現依賴版本。
+- GitHub Actions 的 FouseFlow AI integration checks 在 main push 時執行前後端全部 Node 測試及正式 Vite build；外部服務關閉，使用假環境值，不接觸正式資料庫。套件 lockfile 尚未建立，建置通過不等於可重現依賴版本。
 - 僅在全新獨立 staging：先 bootstrap，再依時間戳執行 11 個 migration，然後 staging_storage.sql，最後 verify_staging_structure.sql。結構檢查 PASS 不等同實際 RLS 驗收；再使用 verify_student_rls.sql 與不同角色帳號實際驗收。不要將 bootstrap 或 staging_storage.sql 直接套用正式環境。
 - 私密 MP4 需測試合法教師上傳、跨教師路徑拒絕、已修課與未修課學生、未發布課程及 signed URL 到期。依前述各章驗收修課、知識片段、通知、案件、短片、LINE 綁定及角色異動。AI 和 LINE 保持關閉直到確認費用、授權及後端設定。
 - 在獨立 staging Vercel/Render 使用同一測試 Supabase；檢查手機與桌面、登入/註冊/重設密碼、播放與時間跳轉、問答及所有角色流程。只有完成實際權限、瀏覽器驗收、備份與回復計畫後才合併 main 與正式部署。

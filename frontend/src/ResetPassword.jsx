@@ -47,7 +47,7 @@ export default function ResetPassword({ onSuccess }) {
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <h1>FFouseFlow AI</h1>
+        <h1>FouseFlow AI</h1>
         <h2>重新設定密碼</h2>
         <p>請輸入您的新密碼</p>
 

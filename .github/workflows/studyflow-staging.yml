@@ -1,4 +1,4 @@
-name: FFouseFlow AI isolated local smoke (manual)
+name: FouseFlow AI isolated local smoke (manual)
 on:
   workflow_dispatch:
 permissions:
