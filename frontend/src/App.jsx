@@ -98,7 +98,7 @@ function FouseFlow() {
 
   if (!user) {
     return (
-      <main className="login">
+      <main className="login public-home">
         <div className="login-card">
           <div className="brand">
             <div className="brand-icon">
@@ -140,15 +140,13 @@ function FouseFlow() {
 
         <section className="login-art brand-landing" aria-label="FouseFlow 平台介紹">
           <div className="landing-inner">
-            <span className="eyebrow">FOUSEFLOW AI / 3.1</span>
-            <h1>從觀看影片，<br/>到<span>真正理解。</span></h1>
-            <p>整合課程影音、知識檢索與智慧複習，打造自己的學習節奏。</p>
+            <h1>智慧課程影片<br/><span>學習平台</span></h1>
+            <p>FouseFlow AI 是智慧課程影片學習平台。學生可以選修課程、用中文向助教提問，點擊時間戳記回看相關影片片段，並用智慧測驗複習教材。</p>
             <div className="landing-features">
               <article><BrainCircuit size={24}/><div><b>課程智慧助教</b><small>根據教材搜尋並引用來源</small></div></article>
               <article><PlayCircle size={24}/><div><b>影片時間戳記</b><small>從課程重點回看對應片段</small></div></article>
               <article><BookOpen size={24}/><div><b>智慧複習中心</b><small>教材摘錄與自動複習測驗</small></div></article>
             </div>
-            <small className="landing-foot">FOUSEFLOW AI · 個人化課程學習平台</small>
           </div>
         </section>
       </main>

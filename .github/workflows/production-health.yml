@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           for attempt in 1 2 3; do
             if curl -fsSL --max-time 30 "$SITE/" -o /tmp/fouseflow.html; then
-              if grep -qi '<title>FouseFlow AI</title>' /tmp/fouseflow.html; then
+              if grep -Fq '<title>FouseFlow AI｜課程影片問答與智慧測驗</title>' /tmp/fouseflow.html; then
                 echo 'Production frontend branding: PASS'
                 exit 0
               fi
