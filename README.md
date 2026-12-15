@@ -2,11 +2,16 @@
 
 智慧課程影片學習與問答平台（正式版 3.1）。
 
+## FouseFlow AI 正式網站
+
+- 正式網站：https://fouseflow-ai-njsglj.vercel.app/
+- GitHub：https://github.com/njsglj/fouseflow-ai
+- 正式後端：https://studyflow-api-e8c4.onrender.com/api
+- 正式分支：main
+
 ## 正式服務與發布規則
 
 - 唯一正式原始碼與發布分支：`main`。
-- 正式前端（Vercel）：https://fouseflow-ai-njsglj.vercel.app/
-- 正式後端（Render）：https://studyflow-api-e8c4.onrender.com/api
 - 正式資料庫：既有 FouseFlow AI Production Supabase 專案，前後端須使用同一專案。
 - 功能修正以 `main` 為準；不再以獨立開發站作為交付網站。
 - GitHub Actions 在 `main` 執行前後端測試與正式建置；獨立的本機資料庫驗收腳本僅供手動維護，不會操作正式資料庫或發布另一個網站。
