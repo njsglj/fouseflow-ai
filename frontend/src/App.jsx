@@ -540,7 +540,7 @@ function Workspace({ user, profile, role, logout }) {
                 )}
 
                 <CourseVideos
-                  key={selected.id}
+                  key={`videos:${selected.id}`}
                   course={selected}
                   playerRef={playerRef}
                   studentId={role === 'student' ? user.id : undefined}
@@ -553,7 +553,7 @@ function Workspace({ user, profile, role, logout }) {
                 />
 
                 {role === 'teacher' && selected.teacherId === user.id && <TranscriptEditor
-                  key={selected.id}
+                  key={`transcript-editor:${selected.id}`}
                   course={selected}
                   onAdded={segment => setSelected(current => current?.id === selected.id
                     ? { ...current, transcripts: [...(current.transcripts || []), segment].sort((a,b)=>a.startSec-b.startSec) }
@@ -561,14 +561,14 @@ function Workspace({ user, profile, role, logout }) {
                 />}
 
                 {role === 'teacher' && selected.teacherId === user.id && <VideoKnowledge
-                  key={selected.id}
+                  key={`video-knowledge:${selected.id}`}
                   course={selected}
                   onImported={segments => setSelected(current => current?.id === selected.id
                     ? { ...current, transcripts: [...new Map([...(current.transcripts || []), ...segments].map(segment => [segment.id, segment])).values()].sort((a,b)=>a.startSec-b.startSec) }
                     : current)}
                 />}
 
-                {selected.canPlay && <StudyMaterials key={selected.id}
+                {selected.canPlay && <StudyMaterials key={`study-materials:${selected.id}`}
                   course={selected}
                   onPlay={(id, seconds) => playerRef.current?.playAt(id, seconds)} />}
 
